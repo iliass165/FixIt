@@ -96,9 +96,28 @@ Ou ouvrir Neo4j Desktop (`bolt://localhost:7687`, `neo4j` / mot de passe du `.en
 - [x] SQL Server : 10 tables, rôles `fixit_app`/`fixit_ro`, données de test
 - [x] MongoDB : authentification + keyfile, collections/index, failover testé
 - [x] Neo4j : contraintes, rôles `fixit_writer`/`fixit_reader`, graphe de test
-- [x] Cahier des charges web (`CAHIER_DES_CHARGES.md`)
-- [ ] Backend Django — **prochaine étape**
+- [x] Cahier des charges web (fichier local, retiré du dépôt)
+- [x] Backend Django (`backend/`) : API REST + JWT, connexion aux 3 bases
 - [ ] Interface web HTML/CSS/JavaScript
+
+## Backend Django
+
+```powershell
+# Python 3.12 requis (voir backend/requirements.txt)
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+Copy-Item .env.example .env   # adapter les mots de passe (fixit_app, riham, fixit_writer_appli)
+.\.venv\Scripts\python.exe backend\manage.py runserver 127.0.0.1:8000
+```
+
+API : `http://127.0.0.1:8000/api/docs/` (Swagger) — endpoints sous `/api/auth/`, `/api/catalog/`, `/api/professionals/`, `/api/bookings/`, `/api/payments/`, `/api/reviews/`, `/api/chat/`, `/api/recommendations/`.
+
+Test bout-en-bout validé : inscription client/pro → réservation (SQL + MongoDB + Neo4j) → statuts acceptée/en cours/terminée → paiement → avis → chat → recommandations.
+
+Notes techniques :
+- Modèles `managed=False` (schéma créé par `schema.sql`) ; `fixit_app` n'a pas le droit `CREATE TABLE` — aucune migration Django n'est exécutée.
+- MongoDB depuis Windows : connexion directe sur le PRIMARY (`MONGO_DIRECT_URI`, ports hôtes 27017/27018/27019), car les noms `mongo1/2/3` du Replica Set ne se résolvent pas sur l'hôte.
+- Neo4j : le rôle writer a reçu `GRANT SET PROPERTY` (sinon `SET p.nom` est refusé).
 
 ## Sécurité
 
