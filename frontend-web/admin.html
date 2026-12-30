@@ -18,41 +18,152 @@
 
   <main>
     <h1>Tableau de bord administrateur</h1>
-    <p class="muted">Vue d'ensemble via la même API Django. Réservé au rôle <b>admin</b> (les autres rôles voient leurs propres réservations).</p>
+    <p class="muted">Réservé au rôle <b>admin</b>. Compte démo : admin@fixit.local / Admin2026!</p>
     <div id="alert"></div>
     <div id="stats" class="grid"></div>
-    <h2>Dernières réservations</h2>
+
+    <h2>Utilisateurs</h2>
+    <div id="users"><p class="muted">Chargement…</p></div>
+
+    <h2>Catégories</h2>
+    <form id="cat-form" class="filters">
+      <div class="field"><label for="cat-nom">Nom</label><input id="cat-nom" required placeholder="Ex : Menuiserie"></div>
+      <div class="field"><label for="cat-desc">Description</label><input id="cat-desc" placeholder="Description courte"></div>
+      <button class="btn" type="submit">Ajouter</button>
+    </form>
+    <div id="categories"><p class="muted">Chargement…</p></div>
+
+    <h2>Services</h2>
+    <form id="svc-form" class="filters">
+      <div class="field"><label for="svc-cat">Catégorie</label><select id="svc-cat" required></select></div>
+      <div class="field"><label for="svc-nom">Nom du service</label><input id="svc-nom" required></div>
+      <div class="field"><label for="svc-prix">Prix de base (MAD)</label><input id="svc-prix" type="number" min="0" step="0.01" required></div>
+      <button class="btn" type="submit">Ajouter</button>
+    </form>
+    <div id="services"><p class="muted">Chargement…</p></div>
+
+    <h2>Réservations</h2>
     <div id="bookings"><p class="muted">Chargement…</p></div>
   </main>
 
   <script src="js/api.js"></script>
   <script>
+    let currentMe = null;
+
     async function init() {
       if (!getToken()) { window.location.href = "login.html"; return; }
       const alertBox = document.getElementById("alert");
       try {
-        const [me, bookings, pros, cats] = await Promise.all([
-          api("/auth/me/"),
-          api("/bookings/"),
-          api("/professionals/"),
-          api("/catalog/categories/"),
-        ]);
-        const byStatut = {};
-        bookings.forEach(b => { byStatut[b.statut] = (byStatut[b.statut] || 0) + 1; });
-        document.getElementById("stats").innerHTML = `
-          <div class="card"><h3>${bookings.length}</h3><p class="muted">Réservations ${me.role === "admin" ? "(toutes)" : "(les tiennes)"}</p></div>
-          <div class="card"><h3>${pros.length}</h3><p class="muted">Professionnels</p></div>
-          <div class="card"><h3>${cats.length}</h3><p class="muted">Catégories</p></div>
-          <div class="card"><h3>${byStatut.terminee || 0}</h3><p class="muted">Terminées</p></div>`;
-        document.getElementById("bookings").innerHTML = bookings.length
-          ? `<table><tr><th>#</th><th>Client</th><th>Pro</th><th>Service</th><th>Statut</th><th>Date</th></tr>
-             ${bookings.map(b => `<tr><td>${b.id}</td><td>${esc(b.client_nom)}</td><td>${esc(b.pro_nom)}</td><td>${esc(b.service_nom)}</td><td>${statusBadge(b.statut)}</td><td>${esc(b.date_souhaitee)}</td></tr>`).join("")}
-             </table>`
-          : "<p class='muted'>Aucune réservation.</p>";
+        currentMe = await api("/auth/me/");
+        saveUser(currentMe);
+        if (currentMe.role !== "admin") {
+          document.querySelector("main").innerHTML =
+            "<h1>Accès réservé</h1><p class='muted'>Cette page est réservée au rôle admin. Connecte-toi avec admin@fixit.local / Admin2026!</p>";
+          return;
+        }
+        await loadAll();
       } catch (e) {
         showAlert(alertBox, e.message);
       }
     }
+
+    async function loadAll() {
+      const [users, bookings, pros, cats, services] = await Promise.all([
+        api("/auth/admin/users/"),
+        api("/bookings/"),
+        api("/professionals/"),
+        api("/catalog/categories/"),
+        api("/catalog/services/"),
+      ]);
+      const byStatut = {};
+      bookings.forEach(b => { byStatut[b.statut] = (byStatut[b.statut] || 0) + 1; });
+      document.getElementById("stats").innerHTML = `
+        <div class="card"><h3>${bookings.length}</h3><p class="muted">Réservations (toutes)</p></div>
+        <div class="card"><h3>${users.length}</h3><p class="muted">Utilisateurs</p></div>
+        <div class="card"><h3>${pros.length}</h3><p class="muted">Professionnels</p></div>
+        <div class="card"><h3>${cats.length}</h3><p class="muted">Catégories</p></div>
+        <div class="card"><h3>${services.length}</h3><p class="muted">Services</p></div>
+        <div class="card"><h3>${byStatut.terminee || 0}</h3><p class="muted">Terminées</p></div>`;
+
+      document.getElementById("users").innerHTML = `
+        <table><tr><th>#</th><th>Nom</th><th>Email</th><th>Rôle</th><th>Ville</th><th>Statut</th><th>Action</th></tr>
+        ${users.map(u => `<tr>
+          <td>${u.id}</td><td>${esc(u.nom)}</td><td>${esc(u.email)}</td><td>${esc(u.role)}</td><td>${esc(u.ville || "")}</td>
+          <td>${u.actif ? "<span class='badge green'>Actif</span>" : "<span class='badge red'>Désactivé</span>"}</td>
+          <td>${u.id === currentMe.id ? "<span class='muted'>—</span>" :
+            `<button class="btn secondary" onclick="toggleUser(${u.id}, ${!u.actif})">${u.actif ? "Désactiver" : "Activer"}</button>`}</td>
+        </tr>`).join("")}</table>`;
+
+      document.getElementById("svc-cat").innerHTML =
+        cats.map(c => `<option value="${c.id}">${esc(c.nom)}</option>`).join("");
+
+      document.getElementById("categories").innerHTML = `
+        <table><tr><th>#</th><th>Nom</th><th>Description</th><th></th></tr>
+        ${cats.map(c => `<tr><td>${c.id}</td><td>${esc(c.nom)}</td><td>${esc(c.description || "")}</td>
+          <td><button class="btn danger" onclick="deleteCat(${c.id})">Supprimer</button></td></tr>`).join("")}</table>
+        <p class="muted">Suppression physique refusée par le RBAC SQL (fixit_app sans DELETE) : les catégories liées à des services sont protégées.</p>`;
+
+      document.getElementById("services").innerHTML = `
+        <table><tr><th>#</th><th>Service</th><th>Catégorie</th><th>Prix de base</th><th></th></tr>
+        ${services.map(s => `<tr><td>${s.id}</td><td>${esc(s.nom)}</td><td>${esc(s.categorie_nom)}</td><td>${esc(s.prix_base)} MAD</td>
+          <td><button class="btn danger" onclick="deleteSvc(${s.id})">Supprimer</button></td></tr>`).join("")}</table>`;
+
+      document.getElementById("bookings").innerHTML = bookings.length
+        ? `<table><tr><th>#</th><th>Client</th><th>Pro</th><th>Service</th><th>Statut</th><th>Date</th></tr>
+           ${bookings.map(b => `<tr><td>${b.id}</td><td>${esc(b.client_nom)}</td><td>${esc(b.pro_nom)}</td><td>${esc(b.service_nom)}</td><td>${statusBadge(b.statut)}</td><td>${esc(b.date_souhaitee)}</td></tr>`).join("")}
+           </table>`
+        : "<p class='muted'>Aucune réservation.</p>";
+    }
+
+    async function toggleUser(id, actif) {
+      try {
+        await api("/auth/admin/users/", { method: "PATCH", body: JSON.stringify({ utilisateur_id: id, actif }) });
+        await loadAll();
+      } catch (e) { showAlert(document.getElementById("alert"), e.message); }
+    }
+    async function deleteCat(id) {
+      if (!confirm("Supprimer cette catégorie ?")) return;
+      try { await api("/catalog/categories/" + id + "/", { method: "DELETE" }); await loadAll(); }
+      catch (e) { showAlert(document.getElementById("alert"), e.message); }
+    }
+    async function deleteSvc(id) {
+      if (!confirm("Supprimer ce service ?")) return;
+      try { await api("/catalog/services/" + id + "/", { method: "DELETE" }); await loadAll(); }
+      catch (e) { showAlert(document.getElementById("alert"), e.message); }
+    }
+
+    document.getElementById("cat-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await api("/catalog/categories/", {
+          method: "POST",
+          body: JSON.stringify({
+            nom: document.getElementById("cat-nom").value.trim(),
+            description: document.getElementById("cat-desc").value.trim(),
+          }),
+        });
+        e.target.reset();
+        await loadAll();
+      } catch (err) { showAlert(document.getElementById("alert"), err.message); }
+    });
+
+    document.getElementById("svc-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await api("/catalog/services/", {
+          method: "POST",
+          body: JSON.stringify({
+            categorie: Number(document.getElementById("svc-cat").value),
+            nom: document.getElementById("svc-nom").value.trim(),
+            prix_base: document.getElementById("svc-prix").value,
+            duree_estimee_minutes: 60,
+          }),
+        });
+        e.target.reset();
+        await loadAll();
+      } catch (err) { showAlert(document.getElementById("alert"), err.message); }
+    });
+
     init();
   </script>
 </body>

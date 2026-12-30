@@ -8,6 +8,8 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from services import neo4j_service
 
 from .authentication import FixItJWTAuthentication, authenticate_utilisateur
+from .models import Utilisateur
+from .permissions import IsAdminRole
 from .serializers import RegisterSerializer, UtilisateurSerializer, create_user_with_profile
 
 
@@ -56,6 +58,41 @@ class LoginView(APIView):
         data = UtilisateurSerializer(utilisateur).data
         data.update(_tokens_for(utilisateur))
         return Response(data)
+
+
+class AdminUsersView(APIView):
+    """Liste + activation/desactivation des comptes (role admin uniquement)."""
+
+    authentication_classes = [FixItJWTAuthentication]
+    permission_classes = [IsAuthenticated, IsAdminRole]
+
+    def get(self, request):
+        users = Utilisateur.objects.all().order_by("id")
+        return Response(UtilisateurSerializer(users, many=True).data)
+
+    def patch(self, request):
+        user_id = request.data.get("utilisateur_id")
+        actif = request.data.get("actif")
+        if user_id is None or actif is None:
+            return Response(
+                {"detail": "utilisateur_id et actif requis."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            user = Utilisateur.objects.get(id=user_id)
+        except Utilisateur.DoesNotExist:
+            return Response(
+                {"detail": "Utilisateur introuvable."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        if user.id == request.user.utilisateur.id:
+            return Response(
+                {"detail": "Tu ne peux pas désactiver ton propre compte."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        user.actif = bool(actif)
+        user.save(update_fields=["actif"])
+        return Response(UtilisateurSerializer(user).data)
 
 
 class MeView(APIView):
