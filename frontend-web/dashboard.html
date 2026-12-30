@@ -21,6 +21,7 @@
     <div id="alert"></div>
     <div id="reco-box"></div>
     <div id="notif-box"></div>
+    <div id="pro-profile-box"></div>
     <h2 id="list-title">Mes réservations</h2>
     <div id="bookings"><p class="muted">Chargement…</p></div>
   </main>
@@ -89,6 +90,7 @@
       await loadBookings();
       await loadNotifications();
       if (!isPro && currentUser.client_id) await loadReco();
+      if (isPro) await loadMyProfile();
     }
 
     async function loadBookings() {
@@ -216,6 +218,83 @@
             ${notifs.slice(0, 5).map(n => `<div class="card" style="margin-bottom:8px">${esc(n.contenu)}</div>`).join("")}`;
         }
       } catch (e) { /* silencieux */ }
+    }
+
+    async function loadMyProfile() {
+      const box = document.getElementById("pro-profile-box");
+      try {
+        const pro = await api("/professionals/me/");
+        const detail = pro.profil_detail || {};
+        const allServices = await api("/catalog/services/");
+        const myServiceIds = (pro.services || []).map(s => s.service);
+        box.innerHTML = `
+          <h2>Mon profil professionnel</h2>
+          <div class="card">
+            <form id="pro-profile-form">
+              <div class="field"><label for="mp-bio">Bio (MongoDB)</label>
+                <textarea id="mp-bio" rows="2">${esc(detail.bio || "")}</textarea></div>
+              <div class="field"><label for="mp-competences">Compétences (séparées par des virgules)</label>
+                <input id="mp-competences" value="${esc((detail.competences || []).join(", "))}"></div>
+              <div class="filters" style="margin:0">
+                <div class="field"><label for="mp-tarif">Tarif horaire (MAD)</label>
+                  <input id="mp-tarif" type="number" min="0" step="0.01" value="${esc(pro.tarif_horaire)}"></div>
+                <div class="field"><label for="mp-exp">Expérience (ans)</label>
+                  <input id="mp-exp" type="number" min="0" value="${esc(pro.annees_experience)}"></div>
+                <div class="field"><label for="mp-ville">Ville</label>
+                  <input id="mp-ville" value="${esc(pro.ville || "")}"></div>
+                <div class="field"><label for="mp-dispo">Disponible</label>
+                  <select id="mp-dispo">
+                    <option value="true" ${pro.disponible ? "selected" : ""}>Oui</option>
+                    <option value="false" ${!pro.disponible ? "selected" : ""}>Non</option>
+                  </select></div>
+              </div>
+              <button class="btn" type="submit">Enregistrer le profil</button>
+            </form>
+            <h3 style="margin-top:20px">Mes services</h3>
+            <p class="muted">${(pro.services || []).map(s => esc(s.service_detail.nom)).join(", ") || "Aucun service pour le moment."}</p>
+            <form id="add-service-form" class="filters" style="margin-bottom:0">
+              <div class="field"><label for="add-svc">Ajouter un service</label>
+                <select id="add-svc">${allServices.filter(s => !myServiceIds.includes(s.id)).map(s => `<option value="${s.id}">${esc(s.nom)} (${esc(s.categorie_nom)})</option>`).join("")}</select></div>
+              <div class="field"><label for="add-svc-tarif">Tarif spécifique (MAD)</label>
+                <input id="add-svc-tarif" type="number" min="0" step="0.01"></div>
+              <button class="btn secondary" type="submit">Ajouter</button>
+            </form>
+          </div>`;
+        document.getElementById("pro-profile-form").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          try {
+            await api("/professionals/me/" + pro.id + "/", {
+              method: "PATCH",
+              body: JSON.stringify({
+                bio: document.getElementById("mp-bio").value.trim(),
+                competences: document.getElementById("mp-competences").value.split(",").map(s => s.trim()).filter(Boolean),
+                tarif_horaire: document.getElementById("mp-tarif").value,
+                annees_experience: Number(document.getElementById("mp-exp").value),
+                ville: document.getElementById("mp-ville").value.trim(),
+                disponible: document.getElementById("mp-dispo").value === "true",
+              }),
+            });
+            showAlert(document.getElementById("alert"), "Profil mis à jour (SQL Server + MongoDB + Neo4j).", "success");
+            await loadMyProfile();
+          } catch (err) { showAlert(document.getElementById("alert"), err.message); }
+        });
+        document.getElementById("add-service-form").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          try {
+            await api("/professionals/me/services/", {
+              method: "POST",
+              body: JSON.stringify({
+                service_id: Number(document.getElementById("add-svc").value),
+                tarif_specifique: document.getElementById("add-svc-tarif").value || null,
+              }),
+            });
+            showAlert(document.getElementById("alert"), "Service ajouté à ton profil.", "success");
+            await loadMyProfile();
+          } catch (err) { showAlert(document.getElementById("alert"), err.message); }
+        });
+      } catch (e) {
+        box.innerHTML = `<div class="alert error">${esc(e.message)}</div>`;
+      }
     }
 
     async function loadReco() {
