@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Connexion — FixIt</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <a class="logo" href="index.html">Fix<span>It</span></a>
+    <nav><a href="index.html">Accueil</a><span id="auth-box"></span></nav>
+  </header>
+
+  <main style="max-width:480px">
+    <h1>Connexion</h1>
+    <div id="alert"></div>
+    <form id="login-form">
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" type="email" required>
+      </div>
+      <div class="field">
+        <label for="password">Mot de passe</label>
+        <input id="password" type="password" required>
+      </div>
+      <button class="btn" type="submit" style="width:100%">Se connecter</button>
+    </form>
+    <p class="muted">Pas encore de compte ? <a href="register.html">Inscris-toi</a></p>
+    <div class="card">
+      <h3>Comptes de démo</h3>
+      <p class="muted">Client démo : client.demo@fixit.local / Client2026!<br>
+      Pro démo : yassine@fixit.local / Pro2026!</p>
+    </div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script>
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const alertBox = document.getElementById("alert");
+      try {
+        const data = await api("/auth/login/", {
+          method: "POST",
+          body: JSON.stringify({
+            email: document.getElementById("email").value.trim(),
+            mot_de_passe: document.getElementById("password").value,
+          }),
+        });
+        saveTokens(data);
+        saveUser(data);
+        window.location.href = "dashboard.html";
+      } catch (err) {
+        showAlert(alertBox, err.message);
+      }
+    });
+  </script>
+</body>
+</html>

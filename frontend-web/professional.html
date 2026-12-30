@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profil professionnel — FixIt</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <a class="logo" href="index.html">Fix<span>It</span></a>
+    <nav>
+      <a href="index.html">Accueil</a>
+      <a href="professionals.html">Professionnels</a>
+      <span id="auth-box"></span>
+    </nav>
+  </header>
+
+  <main>
+    <div id="alert"></div>
+    <div id="profile"><p class="muted">Chargement du profil…</p></div>
+    <div id="similar-box"></div>
+  </main>
+
+  <!-- Modale réservation -->
+  <div class="modal-backdrop" id="booking-modal">
+    <div class="modal">
+      <h2>Réserver une intervention</h2>
+      <div id="booking-alert"></div>
+      <form id="booking-form">
+        <div class="field">
+          <label for="b-service">Service</label>
+          <select id="b-service" required></select>
+        </div>
+        <div class="field">
+          <label for="b-date">Date souhaitée</label>
+          <input id="b-date" type="date" required>
+        </div>
+        <div class="field">
+          <label for="b-heure">Heure souhaitée</label>
+          <input id="b-heure" type="time" required>
+        </div>
+        <div class="field">
+          <label for="b-adresse">Adresse d'intervention</label>
+          <input id="b-adresse" placeholder="Ex : Agdal, Rabat">
+        </div>
+        <div class="field">
+          <label for="b-description">Décris ton problème</label>
+          <textarea id="b-description" rows="4" placeholder="Ex : Fuite sous l'évier de la cuisine…"></textarea>
+        </div>
+        <div class="field">
+          <label for="b-acces">Accès au logement</label>
+          <input id="b-acces" placeholder="Ex : Appartement, 2e étage">
+        </div>
+        <div style="display:flex;gap:10px;justify-content:flex-end">
+          <button type="button" class="btn secondary" id="booking-cancel">Annuler</button>
+          <button type="submit" class="btn">Confirmer la réservation</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const proId = params.get("id");
+    let currentPro = null;
+
+    async function loadPro() {
+      const alertBox = document.getElementById("alert");
+      try {
+        const pro = await api("/professionals/" + proId + "/");
+        currentPro = pro;
+        const detail = pro.profil_detail || {};
+        const services = (pro.services || []).map(s => `
+          <li>${esc(s.service_detail.nom)} — ${esc(s.tarif_specifique || s.service_detail.prix_base)} MAD</li>`).join("");
+        document.getElementById("profile").innerHTML = `
+          <h1>${esc(pro.nom)}</h1>
+          <p><span class="stars">${starsHTML(pro.note_moyenne)}</span> ${esc(pro.note_moyenne)} (${esc(pro.nb_avis)} avis)</p>
+          <p class="muted">${esc(pro.ville || "")} · ${esc(pro.tarif_horaire)} MAD/h · ${esc(pro.annees_experience)} ans d'expérience</p>
+          <div class="card">
+            <h3>À propos</h3>
+            <p>${esc(detail.bio || "Profil détaillé bientôt disponible.")}</p>
+            <p class="muted">Compétences : ${esc((detail.competences || []).join(", "))}</p>
+            <p class="muted">Langues : ${esc((detail.langues || []).join(", "))}</p>
+            <h3>Services proposés</h3>
+            <ul>${services || "<li class='muted'>Aucun service</li>"}</ul>
+            <button class="btn" id="open-booking">Réserver</button>
+          </div>`;
+        document.getElementById("open-booking").addEventListener("click", openBooking);
+        loadSimilar();
+      } catch (e) {
+        showAlert(alertBox, e.message);
+      }
+    }
+
+    async function loadSimilar() {
+      if (!getToken()) return;
+      try {
+        const sims = await api("/professionals/" + proId + "/similar/");
+        if (sims.length) {
+          document.getElementById("similar-box").innerHTML = `
+            <h2>Professionnels similaires (Neo4j)</h2>
+            <div class="grid">${sims.map(s => `
+              <div class="card"><h3>${esc(s.nom)}</h3>
+              <p class="muted">${esc(s.ville || "")} · note ${esc(s.note_moyenne)}</p>
+              <a class="btn secondary" href="professional.html?id=${s.id}">Voir</a></div>`).join("")}</div>`;
+        }
+      } catch (e) { /* silencieux */ }
+    }
+
+    function openBooking() {
+      const user = getUser();
+      if (!user) { window.location.href = "login.html"; return; }
+      if (user.role !== "client") {
+        showAlert(document.getElementById("alert"), "Seuls les clients peuvent réserver. Connecte-toi avec un compte client.");
+        return;
+      }
+      const select = document.getElementById("b-service");
+      select.innerHTML = (currentPro.services || []).map(s =>
+        `<option value="${s.service}">${esc(s.service_detail.nom)} — ${esc(s.tarif_specifique || s.service_detail.prix_base)} MAD</option>`).join("");
+      document.getElementById("booking-modal").classList.add("open");
+    }
+
+    document.getElementById("booking-cancel").addEventListener("click", () => {
+      document.getElementById("booking-modal").classList.remove("open");
+    });
+
+    document.getElementById("booking-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const alertBox = document.getElementById("booking-alert");
+      const body = {
+        professionnel_id: Number(proId),
+        service_id: Number(document.getElementById("b-service").value),
+        date_souhaitee: document.getElementById("b-date").value,
+        heure_souhaitee: document.getElementById("b-heure").value,
+        adresse_intervention: document.getElementById("b-adresse").value.trim(),
+        description_probleme: document.getElementById("b-description").value.trim(),
+        acces_logement: document.getElementById("b-acces").value.trim(),
+        photos_probleme: [],
+        equipements_concernes: [],
+      };
+      try {
+        await api("/bookings/", { method: "POST", body: JSON.stringify(body) });
+        document.getElementById("booking-modal").classList.remove("open");
+        showAlert(document.getElementById("alert"), "Réservation envoyée ! Le professionnel doit l'accepter.", "success");
+      } catch (err) {
+        showAlert(alertBox, err.message);
+      }
+    });
+
+    loadPro();
+  </script>
+</body>
+</html>

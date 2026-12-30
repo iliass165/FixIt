@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Administration — FixIt</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <a class="logo" href="index.html">Fix<span>It</span></a>
+    <nav>
+      <a href="index.html">Accueil</a>
+      <a href="professionals.html">Professionnels</a>
+      <span id="auth-box"></span>
+    </nav>
+  </header>
+
+  <main>
+    <h1>Tableau de bord administrateur</h1>
+    <p class="muted">Vue d'ensemble via la même API Django. Réservé au rôle <b>admin</b> (les autres rôles voient leurs propres réservations).</p>
+    <div id="alert"></div>
+    <div id="stats" class="grid"></div>
+    <h2>Dernières réservations</h2>
+    <div id="bookings"><p class="muted">Chargement…</p></div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script>
+    async function init() {
+      if (!getToken()) { window.location.href = "login.html"; return; }
+      const alertBox = document.getElementById("alert");
+      try {
+        const [me, bookings, pros, cats] = await Promise.all([
+          api("/auth/me/"),
+          api("/bookings/"),
+          api("/professionals/"),
+          api("/catalog/categories/"),
+        ]);
+        const byStatut = {};
+        bookings.forEach(b => { byStatut[b.statut] = (byStatut[b.statut] || 0) + 1; });
+        document.getElementById("stats").innerHTML = `
+          <div class="card"><h3>${bookings.length}</h3><p class="muted">Réservations ${me.role === "admin" ? "(toutes)" : "(les tiennes)"}</p></div>
+          <div class="card"><h3>${pros.length}</h3><p class="muted">Professionnels</p></div>
+          <div class="card"><h3>${cats.length}</h3><p class="muted">Catégories</p></div>
+          <div class="card"><h3>${byStatut.terminee || 0}</h3><p class="muted">Terminées</p></div>`;
+        document.getElementById("bookings").innerHTML = bookings.length
+          ? `<table><tr><th>#</th><th>Client</th><th>Pro</th><th>Service</th><th>Statut</th><th>Date</th></tr>
+             ${bookings.map(b => `<tr><td>${b.id}</td><td>${esc(b.client_nom)}</td><td>${esc(b.pro_nom)}</td><td>${esc(b.service_nom)}</td><td>${statusBadge(b.statut)}</td><td>${esc(b.date_souhaitee)}</td></tr>`).join("")}
+             </table>`
+          : "<p class='muted'>Aucune réservation.</p>";
+      } catch (e) {
+        showAlert(alertBox, e.message);
+      }
+    }
+    init();
+  </script>
+</body>
+</html>

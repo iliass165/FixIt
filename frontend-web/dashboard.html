@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mon espace — FixIt</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <a class="logo" href="index.html">Fix<span>It</span></a>
+    <nav>
+      <a href="index.html">Accueil</a>
+      <a href="professionals.html">Professionnels</a>
+      <span id="auth-box"></span>
+    </nav>
+  </header>
+
+  <main>
+    <h1 id="dash-title">Mon espace</h1>
+    <div id="alert"></div>
+    <div id="reco-box"></div>
+    <div id="notif-box"></div>
+    <h2 id="list-title">Mes réservations</h2>
+    <div id="bookings"><p class="muted">Chargement…</p></div>
+  </main>
+
+  <!-- Modale chat -->
+  <div class="modal-backdrop" id="chat-modal">
+    <div class="modal">
+      <h2 id="chat-title">Conversation</h2>
+      <div class="chat-box" id="chat-messages"><p class="muted">Chargement…</p></div>
+      <form id="chat-form" style="display:flex;gap:10px">
+        <input id="chat-input" placeholder="Écris ton message…" required style="flex:1">
+        <button class="btn" type="submit">Envoyer</button>
+      </form>
+      <div style="text-align:right;margin-top:10px">
+        <button class="btn secondary" id="chat-close">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale avis -->
+  <div class="modal-backdrop" id="review-modal">
+    <div class="modal">
+      <h2>Laisser un avis</h2>
+      <div id="review-alert"></div>
+      <form id="review-form">
+        <div class="field">
+          <label for="r-note">Note (1 à 5)</label>
+          <select id="r-note" required>
+            <option value="5">★★★★★ (5)</option>
+            <option value="4">★★★★ (4)</option>
+            <option value="3">★★★ (3)</option>
+            <option value="2">★★ (2)</option>
+            <option value="1">★ (1)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="r-comment">Commentaire</label>
+          <textarea id="r-comment" rows="3"></textarea>
+        </div>
+        <div style="display:flex;gap:10px;justify-content:flex-end">
+          <button type="button" class="btn secondary" id="review-cancel">Annuler</button>
+          <button type="submit" class="btn">Envoyer l'avis</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    let currentUser = null;
+    let chatReservationId = null;
+    let reviewReservationId = null;
+
+    async function init() {
+      if (!getToken()) { window.location.href = "login.html"; return; }
+      try {
+        currentUser = await api("/auth/me/");
+        saveUser(currentUser);
+      } catch (e) {
+        window.location.href = "login.html";
+        return;
+      }
+      const isPro = currentUser.role === "professionnel";
+      document.getElementById("dash-title").textContent = isPro ? "Espace professionnel" : "Espace client";
+      document.getElementById("list-title").textContent = isPro ? "Demandes reçues" : "Mes réservations";
+      await loadBookings();
+      await loadNotifications();
+      if (!isPro && currentUser.client_id) await loadReco();
+    }
+
+    async function loadBookings() {
+      const alertBox = document.getElementById("alert");
+      try {
+        const bookings = await api("/bookings/");
+        const box = document.getElementById("bookings");
+        if (!bookings.length) {
+          box.innerHTML = "<p class='muted'>Aucune réservation pour le moment.</p>";
+          return;
+        }
+        const isPro = currentUser.role === "professionnel";
+        box.innerHTML = bookings.map(b => `
+          <div class="card" style="margin-bottom:12px">
+            <h3>${esc(b.service_nom)} — ${statusBadge(b.statut)}</h3>
+            <p class="muted">${isPro ? "Client : " + esc(b.client_nom) : "Pro : " + esc(b.pro_nom)}
+               · ${esc(b.date_souhaitee)} à ${esc(b.heure_souhaitee)} · ${esc(b.prix_estime || "")} MAD</p>
+            ${b.detail ? `<p class="muted">« ${esc(b.detail.description_probleme || "")} »</p>` : ""}
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+              ${isPro && b.statut === "en_attente" ? `
+                <button class="btn green" onclick="setStatut(${b.id},'acceptee')">Accepter</button>
+                <button class="btn danger" onclick="setStatut(${b.id},'refusee')">Refuser</button>` : ""}
+              ${isPro && b.statut === "acceptee" ? `<button class="btn" onclick="setStatut(${b.id},'en_cours')">Démarrer</button>` : ""}
+              ${isPro && b.statut === "en_cours" ? `<button class="btn green" onclick="setStatut(${b.id},'terminee')">Terminer</button>` : ""}
+              ${!isPro && b.statut === "terminee" ? `<button class="btn" onclick="openReview(${b.id})">Laisser un avis</button>` : ""}
+              <button class="btn secondary" onclick="openChat(${b.id})">Messages</button>
+              ${!isPro && (b.statut === "acceptee" || b.statut === "en_cours" || b.statut === "terminee")
+                ? `<button class="btn secondary" onclick="pay(${b.id}, ${esc(b.prix_estime || 180)})">Payer (simulation)</button>` : ""}
+            </div>
+          </div>`).join("");
+      } catch (e) {
+        showAlert(alertBox, e.message);
+      }
+    }
+
+    async function setStatut(id, statut) {
+      try {
+        await api(`/bookings/${id}/statut/`, { method: "PATCH", body: JSON.stringify({ statut }) });
+        await loadBookings();
+      } catch (e) {
+        showAlert(document.getElementById("alert"), e.message);
+      }
+    }
+
+    async function pay(id, montant) {
+      try {
+        await api("/payments/", { method: "POST", body: JSON.stringify({ reservation_id: id, montant, methode: "carte" }) });
+        showAlert(document.getElementById("alert"), "Paiement simulé enregistré.", "success");
+      } catch (e) {
+        showAlert(document.getElementById("alert"), e.message);
+      }
+    }
+
+    function openReview(id) {
+      reviewReservationId = id;
+      document.getElementById("review-modal").classList.add("open");
+    }
+    document.getElementById("review-cancel").addEventListener("click", () => {
+      document.getElementById("review-modal").classList.remove("open");
+    });
+    document.getElementById("review-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await api("/reviews/", {
+          method: "POST",
+          body: JSON.stringify({
+            reservation_id: reviewReservationId,
+            note: Number(document.getElementById("r-note").value),
+            commentaire: document.getElementById("r-comment").value.trim(),
+          }),
+        });
+        document.getElementById("review-modal").classList.remove("open");
+        showAlert(document.getElementById("alert"), "Merci pour ton avis !", "success");
+      } catch (err) {
+        showAlert(document.getElementById("review-alert"), err.message);
+      }
+    });
+
+    async function openChat(id) {
+      chatReservationId = id;
+      document.getElementById("chat-title").textContent = "Conversation #" + id;
+      document.getElementById("chat-modal").classList.add("open");
+      await loadMessages();
+    }
+    document.getElementById("chat-close").addEventListener("click", () => {
+      document.getElementById("chat-modal").classList.remove("open");
+    });
+    async function loadMessages() {
+      try {
+        const msgs = await api("/chat/messages/?reservation_id=" + chatReservationId);
+        const box = document.getElementById("chat-messages");
+        box.innerHTML = msgs.length
+          ? msgs.map(m => `
+            <div class="msg ${m.expediteur_id === currentUser.id ? "me" : "other"}">
+              ${esc(m.contenu)}
+              <small>${esc(m.date_envoi || "")}</small>
+            </div>`).join("")
+          : "<p class='muted'>Aucun message pour le moment.</p>";
+        box.scrollTop = box.scrollHeight;
+      } catch (e) {
+        document.getElementById("chat-messages").innerHTML = `<p class="muted">${esc(e.message)}</p>`;
+      }
+    }
+    document.getElementById("chat-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("chat-input");
+      try {
+        await api("/chat/messages/", {
+          method: "POST",
+          body: JSON.stringify({ reservation_id: chatReservationId, contenu: input.value.trim() }),
+        });
+        input.value = "";
+        await loadMessages();
+      } catch (err) {
+        showAlert(document.getElementById("alert"), err.message);
+      }
+    });
+
+    async function loadNotifications() {
+      try {
+        const notifs = await api("/chat/notifications/");
+        if (notifs.length) {
+          document.getElementById("notif-box").innerHTML = `
+            <h2>Notifications</h2>
+            ${notifs.slice(0, 5).map(n => `<div class="card" style="margin-bottom:8px">${esc(n.contenu)}</div>`).join("")}`;
+        }
+      } catch (e) { /* silencieux */ }
+    }
+
+    async function loadReco() {
+      try {
+        const reco = await api("/recommendations/clients/" + currentUser.client_id + "/");
+        if (reco.length) {
+          document.getElementById("reco-box").innerHTML = `
+            <h2>Recommandé pour toi (Neo4j)</h2>
+            <div class="grid" style="margin-bottom:8px">${reco.map(r => `
+              <div class="card"><h3>${esc(r.nom)}</h3>
+              <p class="muted">${esc(r.ville || "")} · note ${esc(r.note_moyenne)}</p>
+              ${r.id ? `<a class="btn secondary" href="professional.html?id=${r.id}">Voir</a>` : ""}</div>`).join("")}</div>`;
+        }
+      } catch (e) { /* silencieux */ }
+    }
+
+    init();
+  </script>
+</body>
+</html>

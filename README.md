@@ -98,7 +98,7 @@ Ou ouvrir Neo4j Desktop (`bolt://localhost:7687`, `neo4j` / mot de passe du `.en
 - [x] Neo4j : contraintes, rôles `fixit_writer`/`fixit_reader`, graphe de test
 - [x] Cahier des charges web (fichier local, retiré du dépôt)
 - [x] Backend Django (`backend/`) : API REST + JWT, connexion aux 3 bases
-- [ ] Interface web HTML/CSS/JavaScript
+- [x] Interface web HTML/CSS/JavaScript (`frontend-web/`)
 
 ## Backend Django
 
@@ -113,6 +113,16 @@ Copy-Item .env.example .env   # adapter les mots de passe (fixit_app, riham, fix
 API : `http://127.0.0.1:8000/api/docs/` (Swagger) — endpoints sous `/api/auth/`, `/api/catalog/`, `/api/professionals/`, `/api/bookings/`, `/api/payments/`, `/api/reviews/`, `/api/chat/`, `/api/recommendations/`.
 
 Test bout-en-bout validé : inscription client/pro → réservation (SQL + MongoDB + Neo4j) → statuts acceptée/en cours/terminée → paiement → avis → chat → recommandations.
+
+## Frontend web
+
+```powershell
+# Terminal 2 (dans frontend-web), backend deja lance sur 8000 :
+py -m http.server 5500
+# Puis ouvrir http://127.0.0.1:5500/
+```
+
+Pages : accueil, connexion/inscription, recherche de professionnels, détail + réservation, dashboard client/pro (statuts, paiement simulé, avis, chat, notifications, recommandations), admin. Voir `frontend-web/README.md`.
 
 Notes techniques :
 - Modèles `managed=False` (schéma créé par `schema.sql`) ; `fixit_app` n'a pas le droit `CREATE TABLE` — aucune migration Django n'est exécutée.

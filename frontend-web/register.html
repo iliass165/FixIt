@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inscription — FixIt</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <a class="logo" href="index.html">Fix<span>It</span></a>
+    <nav><a href="index.html">Accueil</a><span id="auth-box"></span></nav>
+  </header>
+
+  <main style="max-width:560px">
+    <h1>Inscription</h1>
+    <div id="alert"></div>
+    <form id="register-form">
+      <div class="field">
+        <label for="nom">Nom complet</label>
+        <input id="nom" required>
+      </div>
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" type="email" required>
+      </div>
+      <div class="field">
+        <label for="password">Mot de passe</label>
+        <input id="password" type="password" required minlength="6">
+      </div>
+      <div class="field">
+        <label for="telephone">Téléphone</label>
+        <input id="telephone">
+      </div>
+      <div class="field">
+        <label for="ville">Ville</label>
+        <input id="ville" placeholder="Ex : Rabat">
+      </div>
+      <div class="field">
+        <label for="role">Je suis</label>
+        <select id="role" required>
+          <option value="client">Client</option>
+          <option value="professionnel">Professionnel</option>
+        </select>
+      </div>
+      <div class="field" id="client-fields">
+        <label for="adresse">Adresse (client)</label>
+        <input id="adresse" placeholder="Ex : Agdal, Rabat">
+      </div>
+      <div class="field" id="pro-fields" style="display:none">
+        <label for="tarif">Tarif horaire (MAD) — professionnel</label>
+        <input id="tarif" type="number" min="0" step="0.01">
+        <label for="experience" style="margin-top:10px">Années d'expérience</label>
+        <input id="experience" type="number" min="0" value="0">
+      </div>
+      <button class="btn" type="submit" style="width:100%">Créer mon compte</button>
+    </form>
+    <p class="muted">Déjà inscrit ? <a href="login.html">Connecte-toi</a></p>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script>
+    const roleSelect = document.getElementById("role");
+    roleSelect.addEventListener("change", () => {
+      const isPro = roleSelect.value === "professionnel";
+      document.getElementById("pro-fields").style.display = isPro ? "" : "none";
+      document.getElementById("client-fields").style.display = isPro ? "none" : "";
+    });
+
+    document.getElementById("register-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const role = roleSelect.value;
+      const body = {
+        nom: document.getElementById("nom").value.trim(),
+        email: document.getElementById("email").value.trim(),
+        mot_de_passe: document.getElementById("password").value,
+        telephone: document.getElementById("telephone").value.trim(),
+        ville: document.getElementById("ville").value.trim(),
+        role,
+      };
+      if (role === "client") {
+        body.adresse = document.getElementById("adresse").value.trim();
+      } else {
+        body.tarif_horaire = document.getElementById("tarif").value || "0";
+        body.annees_experience = Number(document.getElementById("experience").value || 0);
+      }
+      try {
+        const data = await api("/auth/register/", { method: "POST", body: JSON.stringify(body) });
+        saveTokens(data);
+        saveUser(data);
+        window.location.href = "dashboard.html";
+      } catch (err) {
+        showAlert(document.getElementById("alert"), err.message);
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,169 @@
+:root {
+  --bg: #0f172a;
+  --card: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --accent: #38bdf8;
+  --accent2: #22c55e;
+  --danger: #ef4444;
+  --border: #334155;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Segoe UI, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 24px;
+  background: #020617;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.logo { font-size: 28px; font-weight: 800; color: #fff; }
+.logo span { color: var(--accent); }
+
+nav { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+nav a { color: var(--text); font-weight: 600; }
+
+main { max-width: 1100px; margin: 0 auto; padding: 24px; }
+
+h1 { font-size: 36px; margin: 12px 0 8px; }
+h2 { margin-top: 28px; }
+.muted { color: var(--muted); }
+
+.btn {
+  display: inline-block;
+  background: var(--accent);
+  color: #082f49;
+  border: 0;
+  padding: 10px 18px;
+  border-radius: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn:hover { text-decoration: none; opacity: .9; }
+.btn.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+.btn.danger { background: var(--danger); color: #fff; }
+.btn.green { background: var(--accent2); color: #052e16; }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px;
+}
+
+.card h3 { margin: 0 0 8px; }
+
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: #334155;
+  color: #e2e8f0;
+  margin-right: 6px;
+}
+.badge.green { background: #14532d; color: #bbf7d0; }
+.badge.red { background: #7f1d1d; color: #fecaca; }
+.badge.blue { background: #075985; color: #bae6fd; }
+.badge.orange { background: #7c2d12; color: #fed7aa; }
+
+form .field { margin-bottom: 14px; }
+label { display: block; margin-bottom: 6px; font-weight: 600; }
+
+input, select, textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #0b1220;
+  color: var(--text);
+}
+
+.filters {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: end;
+  margin: 16px 0;
+}
+.filters .field { flex: 1 1 180px; }
+
+.alert {
+  padding: 12px 16px;
+  border-radius: 10px;
+  margin: 16px 0;
+}
+.alert.error { background: #450a0a; border: 1px solid #991b1b; }
+.alert.success { background: #052e16; border: 1px solid #166534; }
+
+.stars { color: #facc15; font-size: 18px; }
+
+table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+th, td { padding: 10px; border-bottom: 1px solid var(--border); text-align: left; }
+
+.chat-box {
+  background: #0b1220;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  height: 320px;
+  overflow-y: auto;
+  margin: 16px 0;
+}
+.msg { margin-bottom: 10px; padding: 10px 12px; border-radius: 12px; max-width: 75%; }
+.msg.me { background: #075985; margin-left: auto; }
+.msg.other { background: #1e293b; }
+.msg small { display: block; color: var(--muted); margin-top: 4px; font-size: 11px; }
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.7);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  padding: 16px;
+}
+.modal-backdrop.open { display: flex; }
+.modal {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  max-width: 640px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.user-chip { color: var(--muted); font-size: 14px; }
+
+@media (max-width: 640px) {
+  h1 { font-size: 28px; }
+  header { flex-direction: column; gap: 10px; }
+}

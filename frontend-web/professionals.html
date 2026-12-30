@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Professionnels — FixIt</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <a class="logo" href="index.html">Fix<span>It</span></a>
+    <nav>
+      <a href="index.html">Accueil</a>
+      <a href="professionals.html">Professionnels</a>
+      <span id="auth-box"></span>
+    </nav>
+  </header>
+
+  <main>
+    <h1>Rechercher un professionnel</h1>
+    <div id="alert"></div>
+
+    <form id="filters-form" class="filters">
+      <div class="field">
+        <label for="f-categorie">Catégorie</label>
+        <select id="f-categorie"><option value="">Toutes</option></select>
+      </div>
+      <div class="field">
+        <label for="f-ville">Ville</label>
+        <input id="f-ville" placeholder="Ex : Rabat">
+      </div>
+      <div class="field">
+        <label for="f-note">Note minimale</label>
+        <select id="f-note">
+          <option value="">Toutes</option>
+          <option value="3">3 étoiles et +</option>
+          <option value="4">4 étoiles et +</option>
+          <option value="4.5">4,5 étoiles et +</option>
+        </select>
+      </div>
+      <button class="btn" type="submit">Rechercher</button>
+    </form>
+
+    <div id="results" class="grid"><p class="muted">Chargement…</p></div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script>
+    async function loadCategories() {
+      try {
+        const cats = await api("/catalog/categories/");
+        const select = document.getElementById("f-categorie");
+        cats.forEach(c => {
+          const opt = document.createElement("option");
+          opt.value = c.id;
+          opt.textContent = c.nom;
+          select.appendChild(opt);
+        });
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("categorie")) select.value = params.get("categorie");
+      } catch (e) { /* ignore */ }
+    }
+
+    async function search() {
+      const params = new URLSearchParams();
+      const cat = document.getElementById("f-categorie").value;
+      const ville = document.getElementById("f-ville").value.trim();
+      const note = document.getElementById("f-note").value;
+      if (cat) params.set("categorie", cat);
+      if (ville) params.set("ville", ville);
+      if (note) params.set("note_min", note);
+      try {
+        const pros = await api("/professionals/?" + params.toString());
+        document.getElementById("results").innerHTML = pros.length
+          ? pros.map(p => `
+            <div class="card">
+              <h3>${esc(p.nom)}</h3>
+              <p><span class="stars">${starsHTML(p.note_moyenne)}</span> ${esc(p.note_moyenne)} (${esc(p.nb_avis)} avis)</p>
+              <p class="muted">${esc(p.ville || "")} — ${esc(p.tarif_horaire)} MAD/h</p>
+              <p class="muted">${esc((p.services || []).map(s => s.service_detail.nom).join(", "))}</p>
+              <a class="btn" href="professional.html?id=${p.id}">Voir le profil</a>
+            </div>`).join("")
+          : "<p class='muted'>Aucun professionnel trouvé avec ces critères.</p>";
+      } catch (e) {
+        showAlert(document.getElementById("alert"), e.message);
+      }
+    }
+
+    document.getElementById("filters-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      search();
+    });
+
+    (async () => { await loadCategories(); await search(); })();
+  </script>
+</body>
+</html>

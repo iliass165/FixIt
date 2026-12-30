@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FixIt — Services à domicile</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <a class="logo" href="index.html">Fix<span>It</span></a>
+    <nav>
+      <a href="index.html">Accueil</a>
+      <a href="professionals.html">Professionnels</a>
+      <span id="auth-box"></span>
+    </nav>
+  </header>
+
+  <main>
+    <h1>Trouve un professionnel près de chez toi</h1>
+    <p class="muted">Plomberie, électricité, peinture, nettoyage, informatique, climatisation… compare les profils, les tarifs et les avis, puis réserve en quelques clics.</p>
+
+    <div id="alert"></div>
+
+    <h2>Catégories de services</h2>
+    <div id="categories" class="grid"><p class="muted">Chargement…</p></div>
+
+    <h2>Professionnels recommandés</h2>
+    <div id="featured" class="grid"><p class="muted">Chargement…</p></div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script>
+    async function loadHome() {
+      const alertBox = document.getElementById("alert");
+      try {
+        const cats = await api("/catalog/categories/");
+        document.getElementById("categories").innerHTML = cats.length
+          ? cats.map(c => `
+            <div class="card">
+              <h3>${esc(c.nom)}</h3>
+              <p class="muted">${esc(c.description || "")}</p>
+              <a class="btn secondary" href="professionals.html?categorie=${c.id}">Voir les pros</a>
+            </div>`).join("")
+          : "<p class='muted'>Aucune catégorie pour le moment.</p>";
+
+        const pros = await api("/professionals/");
+        document.getElementById("featured").innerHTML = pros.length
+          ? pros.slice(0, 6).map(proCard).join("")
+          : "<p class='muted'>Aucun professionnel pour le moment.</p>";
+      } catch (e) {
+        showAlert(alertBox, e.message);
+      }
+    }
+
+    function proCard(p) {
+      const services = (p.services || []).map(s => s.service_detail.nom).join(", ");
+      return `
+        <div class="card">
+          <h3>${esc(p.nom)}</h3>
+          <p><span class="stars">${starsHTML(p.note_moyenne)}</span> ${esc(p.note_moyenne)} (${esc(p.nb_avis)} avis)</p>
+          <p class="muted">${esc(p.ville || "")} — ${esc(p.tarif_horaire)} MAD/h</p>
+          <p class="muted">${esc(services)}</p>
+          <a class="btn" href="professional.html?id=${p.id}">Voir le profil</a>
+        </div>`;
+    }
+
+    loadHome();
+  </script>
+</body>
+</html>
