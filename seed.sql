@@ -2,11 +2,11 @@ USE FixIt;
 GO
 
 INSERT INTO Utilisateur (nom, email, mot_de_passe, telephone, role, ville)
-VALUES ('Client Demo', 'client.demo@fixit.local', 'DemoFix2026!', '0600000001', 'client', 'Rabat');
+VALUES ('Iliass Client', 'iliass.client@fixit.local', 'DemoFix2026!', '0600000001', 'client', 'Rabat');
 DECLARE @clientUser INT = CAST(SCOPE_IDENTITY() AS INT);
 
 INSERT INTO Utilisateur (nom, email, mot_de_passe, telephone, role, ville)
-VALUES ('Yassine', 'yassine@fixit.local', 'DemoFix2026!', '0600000002', 'professionnel', 'Rabat');
+VALUES ('Yassine', 'iliass.pro@fixit.local', 'DemoFix2026!', '0600000002', 'professionnel', 'Rabat');
 DECLARE @proUser INT = CAST(SCOPE_IDENTITY() AS INT);
 
 INSERT INTO Client (utilisateur_id, adresse)

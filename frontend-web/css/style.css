@@ -1,12 +1,13 @@
 :root {
-  --bg: #0f172a;
-  --card: #1e293b;
-  --text: #e2e8f0;
-  --muted: #94a3b8;
-  --accent: #38bdf8;
+  --bg: #1c1917;
+  --card: #292524;
+  --text: #fafaf9;
+  --muted: #a8a29e;
+  --accent: #f97316;
   --accent2: #22c55e;
   --danger: #ef4444;
-  --border: #334155;
+  --border: #44403c;
+  --violet: #a855f7;
 }
 
 * { box-sizing: border-box; }
@@ -26,7 +27,7 @@ header {
   justify-content: space-between;
   align-items: center;
   padding: 16px 24px;
-  background: #020617;
+  background: #0c0a09;
   border-bottom: 1px solid var(--border);
   position: sticky;
   top: 0;
@@ -48,7 +49,7 @@ h2 { margin-top: 28px; }
 .btn {
   display: inline-block;
   background: var(--accent);
-  color: #082f49;
+  color: #431407;
   border: 0;
   padding: 10px 18px;
   border-radius: 10px;
@@ -82,13 +83,13 @@ h2 { margin-top: 28px; }
   border-radius: 999px;
   font-size: 12px;
   font-weight: 700;
-  background: #334155;
-  color: #e2e8f0;
+  background: #44403c;
+  color: #fafaf9;
   margin-right: 6px;
 }
 .badge.green { background: #14532d; color: #bbf7d0; }
 .badge.red { background: #7f1d1d; color: #fecaca; }
-.badge.blue { background: #075985; color: #bae6fd; }
+.badge.violet { background: #581c87; color: #e9d5ff; }
 .badge.orange { background: #7c2d12; color: #fed7aa; }
 
 form .field { margin-bottom: 14px; }
@@ -99,7 +100,7 @@ input, select, textarea {
   padding: 10px 12px;
   border-radius: 10px;
   border: 1px solid var(--border);
-  background: #0b1220;
+  background: #1c1917;
   color: var(--text);
 }
 
@@ -126,7 +127,7 @@ table { width: 100%; border-collapse: collapse; margin-top: 12px; }
 th, td { padding: 10px; border-bottom: 1px solid var(--border); text-align: left; }
 
 .chat-box {
-  background: #0b1220;
+  background: #1c1917;
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 16px;
@@ -135,8 +136,8 @@ th, td { padding: 10px; border-bottom: 1px solid var(--border); text-align: left
   margin: 16px 0;
 }
 .msg { margin-bottom: 10px; padding: 10px 12px; border-radius: 12px; max-width: 75%; }
-.msg.me { background: #075985; margin-left: auto; }
-.msg.other { background: #1e293b; }
+.msg.me { background: #9a3412; margin-left: auto; }
+.msg.other { background: #44403c; }
 .msg small { display: block; color: var(--muted); margin-top: 4px; font-size: 11px; }
 
 .modal-backdrop {

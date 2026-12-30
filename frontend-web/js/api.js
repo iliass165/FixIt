@@ -73,9 +73,9 @@ function starsHTML(note) {
 function statusBadge(statut) {
   const map = {
     en_attente: "orange",
-    acceptee: "blue",
+    acceptee: "violet",
     refusee: "red",
-    en_cours: "blue",
+    en_cours: "violet",
     terminee: "green",
     annulee: "red",
   };
