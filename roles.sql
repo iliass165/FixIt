@@ -1,7 +1,6 @@
 USE FixIt;
 GO
 
--- Execution : remplacer les mots de passe ci-dessous par ceux du .env (SQL_FIXIT_APP_PASSWORD / SQL_FIXIT_RO_PASSWORD)
 CREATE LOGIN fixit_app WITH PASSWORD = 'AppliFix2026!';
 CREATE LOGIN fixit_ro WITH PASSWORD = 'LectureFix2026!';
 GO
