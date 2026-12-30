@@ -84,7 +84,7 @@ CREATE TABLE Reservation (
     service_id INT NOT NULL
         FOREIGN KEY REFERENCES Service(id),
     statut VARCHAR(20) NOT NULL DEFAULT 'en_attente'
-        CHECK (statut IN ('en_attente','acceptee','en_cours','terminee','annulee')),
+        CHECK (statut IN ('en_attente','acceptee','refusee','en_cours','terminee','annulee')),
     date_souhaitee DATE NOT NULL,
     heure_souhaitee TIME NOT NULL,
     adresse_intervention NVARCHAR(200) NULL,
