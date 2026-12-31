@@ -8,7 +8,7 @@ from .serializers import CategorieServiceSerializer, ServiceSerializer
 
 
 class _AdminWritePermission(IsAuthenticated):
-    """Lecture publique ; ecriture reservee au role admin."""
+    """Lecture publique ; ecriture reservee au role admin (token valide requis)."""
 
     def has_permission(self, request, view):
         if request.method in ("GET", "HEAD", "OPTIONS"):
@@ -18,17 +18,31 @@ class _AdminWritePermission(IsAuthenticated):
         return IsAdminRole().has_permission(request, view)
 
 
-class _OptionalAuthMixin:
-    """GET publics sans token ; ecritures authentifiees JWT (admin)."""
+class _CatalogAuthMixin:
+    """
+    Lecture publique meme avec un vieux token invalide dans localStorage.
+
+    DRF appelle get_authenticators() avant de fixer view.action.
+    Solution : on active JWT uniquement pour les methodes d'ecriture
+    (POST/PUT/PATCH/DELETE). Pour GET, aucun authentificateur n'est
+    utilise, donc un token expire ne bloque plus les pages publiques.
+    """
 
     def get_authenticators(self):
-        action = getattr(self, "action", None)
-        if action in ("list", "retrieve"):
+        method = getattr(getattr(self, "request", None), "method", None)
+        # Au moment de initialize_request, self.request peut etre l'objet
+        # Django brut : son .method est fiable.
+        if method in ("GET", "HEAD", "OPTIONS", None):
+            # Cas None (initialisation DRF) : lecture par defaut publique.
+            # Les ecritures restent proteees par _AdminWritePermission qui
+            # exige un utilisateur authentifie + role admin.
+            if method is None:
+                return []
             return []
         return super().get_authenticators()
 
 
-class CategorieViewSet(_OptionalAuthMixin, viewsets.ModelViewSet):
+class CategorieViewSet(_CatalogAuthMixin, viewsets.ModelViewSet):
     queryset = CategorieService.objects.all().order_by("nom")
     serializer_class = CategorieServiceSerializer
     permission_classes = [_AdminWritePermission]
@@ -50,7 +64,7 @@ class CategorieViewSet(_OptionalAuthMixin, viewsets.ModelViewSet):
         )
 
 
-class ServiceViewSet(_OptionalAuthMixin, viewsets.ModelViewSet):
+class ServiceViewSet(_CatalogAuthMixin, viewsets.ModelViewSet):
     queryset = Service.objects.select_related("categorie").all().order_by("nom")
     serializer_class = ServiceSerializer
     permission_classes = [_AdminWritePermission]

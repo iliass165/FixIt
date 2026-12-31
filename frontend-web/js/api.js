@@ -45,8 +45,27 @@ async function api(path, options = {}) {
   let data = {};
   try { data = text ? JSON.parse(text) : {}; } catch (e) { data = { detail: text }; }
 
-  if (res.status === 401 && token && !path.includes("/auth/")) {
-    // Token expire : on tente un refresh simple via /me/ (sinon deconnexion)
+  if ((res.status === 401 || res.status === 403) && token && !path.includes("/auth/")) {
+    // Token invalide/exspire (ancien token apres redemarrage des bases) :
+    // on nettoie localement puis on reessaie UNE fois sans token.
+    // Les pages publiques (catalogue, pros) fonctionnent alors immediatement.
+    const isPublicPath =
+      path.startsWith("/catalog/") || path.startsWith("/professionals/");
+    localStorage.removeItem("fixit_access");
+    localStorage.removeItem("fixit_refresh");
+    localStorage.removeItem("fixit_user");
+    if (isPublicPath) {
+      const retryHeaders = Object.assign(
+        { "Content-Type": "application/json" },
+        options.headers || {}
+      );
+      const retryRes = await fetch(API_BASE + path, Object.assign({}, options, { headers: retryHeaders }));
+      const retryText = await retryRes.text();
+      let retryData = {};
+      try { retryData = retryText ? JSON.parse(retryText) : {}; } catch (e) { retryData = { detail: retryText }; }
+      if (retryRes.ok) return retryData;
+      throw new Error(retryData.detail || "Erreur API.");
+    }
     logout();
     throw new Error("Session expiree, reconnecte-toi.");
   }

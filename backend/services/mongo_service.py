@@ -12,11 +12,7 @@ _client = None
 
 
 def _get_db():
-    # Replica Set Docker : depuis l'hote Windows, les noms mongo1/2/3 ne sont
-    # pas resolus. On utilise donc une URI directe (directConnection=true)
-    # vers 127.0.0.1:27017 (mongo1). Le PRIMARY actuel est mongo3, mais une
-    # lecture/ecriture directe sur un SECONDARY echoue en ecriture : on liste
-    # les trois ports hote et on retient le premier qui repond en PRIMARY.
+    
     global _client
     if _client is None:
         candidates = [
